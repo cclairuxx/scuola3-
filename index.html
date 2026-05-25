@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Cripta del Disegno Tecnico</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+background:radial-gradient(circle at top,#241506 0%,#0d0d0d 55%,#000 100%);
+font-family:'Cinzel', serif;
+color:#f2d38b;
+min-height:100vh;
+padding:20px;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+}
+
+.card{
+background:rgba(12,12,12,.9);
+border:1px solid #5a4319;
+border-radius:10px;
+padding:35px;
+box-shadow:0 0 30px rgba(0,0,0,.8);
+animation:fade .6s ease;
+}
+
+@keyframes fade{
+from{opacity:0;transform:translateY(20px)}
+to{opacity:1;transform:translateY(0)}
+}
+
+h1{
+text-align:center;
+color:#d6b25a;
+margin-bottom:10px;
+letter-spacing:.2rem;
+}
+
+h2{
+text-align:center;
+margin-bottom:25px;
+color:#b88c39;
+}
+
+.content{
+white-space:pre-line;
+line-height:2;
+font-family:'IM Fell English', serif;
+font-size:1.05rem;
+margin-bottom:25px;
+}
+
+input{
+width:100%;
+padding:14px;
+background:#050505;
+border:1px solid #5a4319;
+color:#f3d898;
+border-radius:6px;
+margin-top:15px;
+}
+
+button{
+padding:14px 22px;
+margin-top:15px;
+cursor:pointer;
+background:transparent;
+border:1px solid #c8a84b;
+color:#c8a84b;
+font-family:'Cinzel', serif;
+border-radius:6px;
+transition:.3s;
+}
+
+button:hover{
+background:#c8a84b;
+color:#111;
+}
+
+.buttons{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+}
+
+.feedback{
+margin-top:15px;
+font-family:'IM Fell English', serif;
+}
+
+.correct{color:#7de18f}
+.wrong{color:#ff7777}
+
+.hint{
+margin-top:15px;
+padding:15px;
+background:#1f1407;
+border-left:4px solid #c8a84b;
+border-radius:4px;
+font-family:'IM Fell English', serif;
+}
+
+.progress{
+margin-bottom:18px;
+}
+
+.progress-top{
+display:flex;
+justify-content:space-between;
+margin-bottom:7px;
+font-size:12px;
+color:#b89346;
+}
+
+.progress-bar{
+height:6px;
+background:#241a08;
+border-radius:999px;
+overflow:hidden;
+}
+
+.progress-fill{
+height:100%;
+background:linear-gradient(90deg,#8a6020,#e0bb60);
+}
+
+.svg-box{
+margin:25px 0;
+background:#0f0a04;
+border:1px solid #5a4319;
+border-radius:8px;
+padding:15px;
+overflow:auto;
+}
+
+svg{
+width:100%;
+height:auto;
+}
+
+.final{
+text-align:center;
+padding:30px 10px;
+}
+
+.final .big{
+font-size:5rem;
+margin-bottom:20px;
+}
+
+.binary{
+margin-top:25px;
+font-size:2rem;
+letter-spacing:.5rem;
+color:#d9b35a;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<div id="game"></div>
+</div>
+
+<script>
+
+const ROOMS = [
+{
+id:0,
+title:"INTRO",
+subtitle:"La Cripta del Disegno Tecnico",
+intro:true,
+content:`Benvenuto nella Cripta del Disegno Tecnico.
+
+Quattro enigmi ti attendono nelle oscure stanze della cripta.
+
+Solo chi padroneggia disegno tecnico,
+informatica e AutoCAD potrà uscirne vivo.
+
+Hai il coraggio di entrare?`
+},
+
+{
+id:1,
+title:"STANZA I",
+subtitle:"Il Codice Binario",
+content:`Converti il numero 5 in binario a 8 bit.`,
+answer:"00000101",
+hint:"5 in binario a 8 bit."
+},
+
+{
+id:2,
+title:"STANZA II",
+subtitle:"Le Proiezioni Ortogonali",
+content:`📐 FRONTALE → LATERALE DESTRA → DALL'ALTO
+
+Osserva il solido e le viste numerate.
+
+Qual è il codice finale delle proiezioni?`,
+answer:"463",
+hint:"Frontale = 4, Laterale = 6, Alto = 3"
+},
+
+{
+id:3,
+title:"STANZA III",
+subtitle:"Il Comando AutoCAD",
+content:`Quale comando AutoCAD crea linee parallele
+a distanza specificata?`,
+answer:"OFFSET",
+hint:"Crea una copia parallela."
+},
+
+{
+id:4,
+title:"STANZA IV",
+subtitle:"La Lettera Finale",
+content:`🔒 "Sono una lettera.
+Nel disegno posso indicare una dimensione.
+In informatica divento codice.
+
+Convertimi in binario."`,
+answer:"01000100",
+hint:"La lettera è la D.",
+final:true
+}
+];
+
+let current = 0;
+let showHint = false;
+
+function projectionSVG(){
+return `
+<div class="svg-box">
+
+<svg viewBox="0 0 950 420">
+
+<!-- SOLIDO -->
+<g transform="translate(20,40)">
+<polygon points="120,20 230,80 120,140 10,80"
+fill="#6f5322" stroke="#d6b25a" stroke-width="4"/>
+<polygon points="10,80 120,140 120,270 10,210"
+fill="#4a3513" stroke="#d6b25a" stroke-width="4"/>
+<polygon points="120,140 230,80 230,210 120,270"
+fill="#5d4318" stroke="#d6b25a" stroke-width="4"/>
+<text x="70" y="330" fill="#e8d8a0" font-size="28">SOLIDO</text>
+</g>
+
+<!-- 4 -->
+<g transform="translate(340,40)">
+<rect x="30" y="40" width="140" height="190"
+fill="none" stroke="#d6b25a" stroke-width="5"/>
+<rect x="75" y="90" width="50" height="70"
+fill="none" stroke="#d6b25a" stroke-width="5"/>
+<text x="88" y="300" fill="#7de18f" font-size="42">4</text>
+</g>
+
+<!-- 6 -->
+<g transform="translate(560,40)">
+<rect x="30" y="40" width="140" height="190"
+fill="none" stroke="#d6b25a" stroke-width="5"/>
+<line x1="30" y1="130" x2="170" y2="130"
+stroke="#d6b25a" stroke-width="5"/>
+<text x="88" y="300" fill="#7de18f" font-size="42">6</text>
+</g>
+
+<!-- 3 -->
+<g transform="translate(770,40)">
+<rect x="30" y="40" width="140" height="140"
+fill="none" stroke="#d6b25a" stroke-width="5"/>
+<rect x="70" y="80" width="60" height="60"
+fill="none" stroke="#d6b25a" stroke-width="5"/>
+<text x="88" y="260" fill="#7de18f" font-size="42">3</text>
+</g>
+
+</svg>
+
+</div>
+`;
+}
+
+function render(){
+
+const room = ROOMS[current];
+const game = document.getElementById("game");
+
+if(room.completed){
+
+game.innerHTML = `
+<div class="card final">
+<div class="big">🏆</div>
+<h1>CRIPTA SBLOCCATA</h1>
+
+<div class="content">
+Hai superato tutte le prove della cripta.
+
+Le antiche porte si aprono lentamente
+e il silenzio finalmente svanisce.
+</div>
+
+<div class="binary">01000100</div>
+
+<button onclick="restart()">RICOMINCIA</button>
+</div>
+`;
+
+return;
+}
+
+const progress = Math.round((current/(ROOMS.length-1))*100);
+
+game.innerHTML = `
+<div class="progress">
+<div class="progress-top">
+<span>STANZA ${current}/${ROOMS.length-1}</span>
+<span>${progress}% completato</span>
+</div>
+
+<div class="progress-bar">
+<div class="progress-fill" style="width:${progress}%"></div>
+</div>
+</div>
+
+<div class="card">
+
+<h1>${room.title}</h1>
+<h2>${room.subtitle}</h2>
+
+<div class="content">${room.content}</div>
+
+${room.id === 2 ? projectionSVG() : ""}
+
+${room.intro ? `
+<button onclick="nextRoom()">ENTRA NELLA CRIPTA →</button>
+` : `
+
+<input id="answer" placeholder="Inserisci la risposta...">
+
+<div class="feedback" id="feedback"></div>
+
+<div class="buttons">
+<button onclick="checkAnswer()">VERIFICA</button>
+<button onclick="toggleHint()">
+${showHint ? "NASCONDI" : "💡 INDIZIO"}
+</button>
+</div>
+
+${showHint ? `<div class="hint">${room.hint}</div>` : ""}
+
+`}
+
+</div>
+`;
+}
+
+function nextRoom(){
+current++;
+showHint = false;
+render();
+}
+
+function toggleHint(){
+showHint = !showHint;
+render();
+}
+
+function checkAnswer(){
+
+const room = ROOMS[current];
+const value = document.getElementById("answer").value.trim().toUpperCase();
+const feedback = document.getElementById("feedback");
+
+if(value === room.answer.toUpperCase()){
+
+feedback.innerHTML = '<div class="correct">✓ Corretto... la porta si apre.</div>';
+
+setTimeout(()=>{
+
+if(room.final){
+room.completed = true;
+}else{
+current++;
+}
+
+showHint = false;
+render();
+
+},1200);
+
+}else{
+
+feedback.innerHTML = '<div class="wrong">✗ Risposta errata...</div>';
+
+}
+
+}
+
+function restart(){
+current = 0;
+ROOMS.forEach(r => r.completed = false);
+render();
+}
+
+render();
+
+</script>
+
+</body>
+</html>
